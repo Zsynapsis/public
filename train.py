@@ -14,6 +14,9 @@ from torch.utils.data import DataLoader, random_split
 from tqdm import tqdm
 
 import wandb
+
+
+# wandb.init(mode="disabled")  # 禁用外网同步
 from evaluate import evaluate
 from unet import UNet
 from utils.data_loading import BasicDataset, CarvanaDataset
@@ -179,14 +182,14 @@ def get_args():
                         help='Percent of the data that is used as validation (0-100)')
     parser.add_argument('--amp', action='store_true', default=False, help='Use mixed precision')
     parser.add_argument('--bilinear', action='store_true', default=False, help='Use bilinear upsampling')
-    parser.add_argument('--classes', '-c', type=int, default=2, help='Number of classes')
+    parser.add_argument('--classes', '-c', type=int, default=5, help='Number of classes')
 
     return parser.parse_args()
 
 
 if __name__ == '__main__':
     args = get_args()
-
+    WANDB_MODE=False
     logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     logging.info(f'Using device {device}')
@@ -226,6 +229,7 @@ if __name__ == '__main__':
                       'Consider enabling AMP (--amp) for fast and memory efficient training')
         torch.cuda.empty_cache()
         model.use_checkpointing()
+        
         train_model(
             model=model,
             epochs=args.epochs,

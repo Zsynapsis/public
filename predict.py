@@ -47,7 +47,7 @@ def get_args():
     parser.add_argument('--scale', '-s', type=float, default=0.5,
                         help='Scale factor for the input images')
     parser.add_argument('--bilinear', action='store_true', default=False, help='Use bilinear upsampling')
-    parser.add_argument('--classes', '-c', type=int, default=2, help='Number of classes')
+    parser.add_argument('--classes', '-c', type=int, default=5, help='Number of classes')
     
     return parser.parse_args()
 
@@ -74,6 +74,24 @@ def mask_to_image(mask: np.ndarray, mask_values):
         out[mask == i] = v
 
     return Image.fromarray(out)
+
+def overlay_weed_on_image(img: Image.Image, mask: np.ndarray, weed_class: int):
+    """
+    img: PIL 原图
+    mask: numpy array, 单通道类别 mask
+    weed_class: 杂草类别索引
+    """
+    img = img.convert("RGBA")
+    mask_rgba = np.zeros((mask.shape[0], mask.shape[1], 4), dtype=np.uint8)
+    
+    # 只保留杂草
+    mask_rgba[(mask == 2) | (mask == 3)] = [255, 0, 0, 128]  # 红色半透明
+    mask_img = Image.fromarray(mask_rgba)
+    
+    # 叠加到原图
+    combined = Image.alpha_composite(img, mask_img)
+    return combined
+
 
 
 if __name__ == '__main__':
@@ -107,8 +125,10 @@ if __name__ == '__main__':
                            device=device)
 
         if not args.no_save:
+            
             out_filename = out_files[i]
-            result = mask_to_image(mask, mask_values)
+            result = overlay_weed_on_image(img, mask, 0)
+            # result = mask_to_image(mask, mask_values)
             result.save(out_filename)
             logging.info(f'Mask saved to {out_filename}')
 
