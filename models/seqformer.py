@@ -522,7 +522,8 @@ def build(args):
     if args.dataset_file == "coco_panoptic":
         num_classes = 250
     if args.dataset_file == 'YoutubeVIS' or args.dataset_file == 'jointcoco' or args.dataset_file == 'Seq_coco':
-        num_classes = 42
+        # [todo] zkx
+        num_classes = 2 + 1  # 42
 
     device = torch.device(args.device)
 

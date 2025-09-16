@@ -53,7 +53,7 @@ class YTVOSDataset:
         return len(self.img_ids)
 
     def __getitem__(self, idx):
-
+ 
         instance_check = False
         while not instance_check:          
             vid,  frame_id = self.img_ids[idx]
@@ -114,20 +114,46 @@ class YTVOSDataset:
      
 
 
+# def convert_coco_poly_to_mask(segmentations, height, width, is_crowd):
+#     masks = []
+#     for i, seg in enumerate(segmentations):
+#         if not seg:
+#             mask = torch.zeros((height,width), dtype=torch.uint8)
+#         else:
+#             if not is_crowd[i]:
+#                 seg = coco_mask.frPyObjects(seg, height, width)
+#             mask = coco_mask.decode(seg)
+#             if len(mask.shape) < 3:
+#                 mask = mask[..., None]
+#             mask = torch.as_tensor(mask, dtype=torch.uint8)
+#             mask = mask.any(dim=2)
+#         masks.append(mask)
+#     if masks:
+#         masks = torch.stack(masks, dim=0)
+#     else:
+#         masks = torch.zeros((0, height, width), dtype=torch.uint8)
+#     return masks
+
 def convert_coco_poly_to_mask(segmentations, height, width, is_crowd):
     masks = []
     for i, seg in enumerate(segmentations):
-        if not seg:
-            mask = torch.zeros((height,width), dtype=torch.uint8)
+        if not seg:                       # 空标注
+            mask = torch.zeros((height, width), dtype=torch.uint8)
         else:
-            if not is_crowd[i]:
-                seg = coco_mask.frPyObjects(seg, height, width)
-            mask = coco_mask.decode(seg)
+            # ① RLE 字典直接解码
+            if isinstance(seg, dict):
+                rle = seg
+            # ② polygon 列表先转 RLE
+            else:
+                rle = coco_mask.frPyObjects(seg, height, width)
+
+            mask = coco_mask.decode(rle)
             if len(mask.shape) < 3:
                 mask = mask[..., None]
             mask = torch.as_tensor(mask, dtype=torch.uint8)
             mask = mask.any(dim=2)
         masks.append(mask)
+
     if masks:
         masks = torch.stack(masks, dim=0)
     else:
@@ -254,8 +280,8 @@ def build(image_set, args):
     if args.dataset_file == 'YoutubeVIS' or args.dataset_file == 'jointcoco':
         mode = 'instances'
         PATHS = {
-            "train": (root / "train/JPEGImages", root / "annotations" / f'{mode}_train_sub.json'),
-            "val": (root / "val/JPEGImages", root / "annotations" / f'{mode}_val_sub.json'),
+            "train": (root / "train", root / "annotations" / f'{mode}_train_sub.json'),
+            "val": (root / "val", root / "annotations" / f'{mode}_val_sub.json'),
         }
         img_folder, ann_file = PATHS[image_set]
         print('use Youtube-VIS dataset')
