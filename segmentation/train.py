@@ -178,6 +178,13 @@ def main():
         test_cfg=cfg.get('test_cfg'))
     model.init_weights()
 
+
+    # [zkx] 冻结部分层
+    for i, block in enumerate(model.backbone.blocks):  # 注意是 model.backbone.blocks
+        if i < len(model.backbone.blocks) - 4:         # 只训练最后 4 层
+            for param in block.parameters():
+                param.requires_grad = False
+
     total_num, trainable_num = get_parameter_number(model) # 打印参数量
     logger.info(f'Paramters: total_num:{total_num},  trainable_num: {trainable_num}')
 

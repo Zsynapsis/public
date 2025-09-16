@@ -8,6 +8,8 @@ model = dict(
     backbone=dict(
         _delete_=True,
         type='ViTCoMer',
+        # pretrained='pretrained/deit_tiny_patch16_224-a1311bcf.pth', # [zkx] 使用预训练冻结
+        # frozen_stages=8,  #[zkx] 冻结前 8 层 
         patch_size=16,
         embed_dim=192,
         depth=12,
@@ -22,8 +24,8 @@ model = dict(
         interaction_indexes=[[0, 2], [3, 5], [6, 8], [9, 11]],
         window_attn=[False] * 12,
         window_size=[None] * 12),
-    decode_head=dict(num_classes=150, in_channels=[192, 192, 192, 192]),
-    auxiliary_head=dict(num_classes=150, in_channels=192),
+    decode_head=dict(num_classes=4+1, in_channels=[192, 192, 192, 192]),  # [zkx] num_classes=150,
+    auxiliary_head=dict(num_classes=4+1, in_channels=192), # [zkx] num_classes=150,
     test_cfg=dict(mode='slide', crop_size=(512, 512), stride=(341, 341))
 )
 img_norm_cfg = dict(
@@ -44,7 +46,7 @@ test_pipeline = [
             dict(type='Collect', keys=['img']),
         ])
 ]
-optimizer = dict(_delete_=True, type='AdamW', lr=12e-5, betas=(0.9, 0.999), weight_decay=0.01,
+optimizer = dict(_delete_=True, type='AdamW', lr=24e-5, betas=(0.9, 0.999), weight_decay=0.01,
                  constructor='LayerDecayOptimizerConstructor',
                  paramwise_cfg=dict(num_layers=12, layer_decay_rate=0.95))
 lr_config = dict(_delete_=True, policy='poly',
@@ -52,8 +54,8 @@ lr_config = dict(_delete_=True, policy='poly',
                  warmup_iters=1500,
                  warmup_ratio=1e-6,
                  power=1.0, min_lr=0.0, by_epoch=False)
-# By default, models are trained on 8 GPUs with 2 images per GPU
-data=dict(samples_per_gpu=2,
+# By default, models are trained on 8 GPUs with 2 images per GPU lr 12e-5
+data=dict(samples_per_gpu=8,
           val=dict(pipeline=test_pipeline),
           test=dict(pipeline=test_pipeline))
 runner = dict(type='IterBasedRunner')

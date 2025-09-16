@@ -12,6 +12,10 @@ from mmseg.core import get_classes
 import cv2
 import os.path as osp
 
+# python image_demo.py 
+# configs/ade20k/upernet_vit_comer_tiny_512_160k_ade20k.py 
+# work_dirs/upernet_vit_comer_tiny_512_160k_ade20k/iter_91000.pth 
+# ../dataset/ytvis/images/training/05-15_00028_P0030852.jpg
 
 def main():
     parser = ArgumentParser()
@@ -40,14 +44,21 @@ def main():
         model.CLASSES = checkpoint['meta']['CLASSES']
     else:
         model.CLASSES = get_classes(args.palette)
+
+    model.CLASSES = ('class1', 'class2', 'class3', 'class4', 'class5')
+    model.PALETTE = [[120, 120, 120], [180, 120, 120], [6, 230, 230], [80, 50, 50], [4, 200, 3]]
+
         
     # test a single image
     result = inference_segmentor(model, args.img)
     # show the results
     if hasattr(model, 'module'):
         model = model.module
+
+    print("Classes:", model.CLASSES)
+    print("Number of classes:", len(model.CLASSES))
     img = model.show_result(args.img, result,
-                            palette=get_palette(args.palette),
+                            palette=model.PALETTE, #get_palette(args.palette),
                             show=False, opacity=args.opacity)
     mmcv.mkdir_or_exist(args.out)
     out_path = osp.join(args.out, osp.basename(args.img))
